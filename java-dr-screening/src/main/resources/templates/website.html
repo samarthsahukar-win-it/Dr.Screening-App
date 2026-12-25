@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Website — Dr.Screening (Java 21)</title>
+  <link rel="stylesheet" th:href="@{/css/drscreening.css}" />
+</head>
+<body>
+<div class="app-shell">
+  <div th:replace="~{fragments :: sidebar(${activePage}, ${techModules}, null)}"></div>
+
+  <div class="main-area">
+    <div th:replace="~{fragments :: topbar('Dr.Screening Project Overview', 'Uncertainty-Aware, Explainable &amp; Multilingual Diabetic Retinopathy Screening in Rural India')}"></div>
+
+    <main class="content">
+      <section class="hero-banner">
+        <h2>When AI shouldn't guess with your eyesight</h2>
+        <p>
+          Dr.Screening is a second-year pure-Java research project demonstrating how computer-vision screening systems can protect rural patients by checking photo quality, testing prediction stability, showing visual focus heatmaps, and speaking results clearly in 6 Indian languages.
+        </p>
+        <div class="btn-row" style="margin-top:18px;">
+          <a th:href="@{/}" class="btn" style="background:#fff; color:#0f766e; border-color:#fff;">Try Eye Screening</a>
+          <a th:href="@{/techstack}" class="btn" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.35);">Inspect Java Code</a>
+        </div>
+      </section>
+
+      <div class="grid-3">
+        <div class="card" style="margin-top:0;">
+          <h3 style="margin:0 0 6px; font-size:15px;">Confidence ≠ Reliability</h3>
+          <p style="margin:0; font-size:13.5px; color:#475569;">
+            A neural network can output 87% confidence on a blurry or glare-heavy photo. Our conservative Java reliability gate checks focus, lighting, perturbation shift, and heatmap overlap before displaying any screening sign.
+          </p>
+        </div>
+        <div class="card" style="margin-top:0;">
+          <h3 style="margin:0 0 6px; font-size:15px;">100% Java 21 Architecture</h3>
+          <p style="margin:0; font-size:13.5px; color:#475569;">
+            Backend (Spring Boot 3), web UI (Thymeleaf), desktop GUI (JavaFX 21), image quality analysis (<code>BufferedImage</code>), heatmap rendering (<code>Graphics2D</code>), and optional CNN loading (ONNX Runtime Java) all run on the JVM.
+          </p>
+        </div>
+        <div class="card" style="margin-top:0;">
+          <h3 style="margin:0 0 6px; font-size:15px;">6 Indian Languages + Voice</h3>
+          <p style="margin:0; font-size:13.5px; color:#475569;">
+            Plain-language guidance and conversational spoken scripts in English, हिन्दी, ಕನ್ನಡ, मराठी, தமிழ், and বাংলা keep technical jargon hidden behind an optional reviewer drawer.
+          </p>
+        </div>
+      </div>
+
+      <section class="card" style="margin-top:18px;">
+        <h3 style="margin:0 0 6px; font-size:16px;">7-Stage Pure Java Pipeline</h3>
+        <div class="stage-list">
+          <div class="stage-item">
+            <strong>1. Image Normalization</strong>
+            Resizes uploaded JPG/PNG eye scans inside <code>ImageQualityAnalyzer.java</code>.
+          </div>
+          <div class="stage-item">
+            <strong>2. Quality Gate</strong>
+            Measures Laplacian sharpness, illumination, contrast spread, coverage, and glare.
+          </div>
+          <div class="stage-item">
+            <strong>3. Optional Model Inference</strong>
+            Supports local ONNX CNNs (<code>OnnxInferenceService.java</code>) or optional Gemini Vision via Java <code>HttpClient</code>.
+          </div>
+          <div class="stage-item">
+            <strong>4. Self-Challenge Perturbations</strong>
+            Applies brightness +14%, contrast +18%, and center crop 90% tests.
+          </div>
+          <div class="stage-item">
+            <strong>5. Explainability (Grad-CAM)</strong>
+            Renders attention overlays and measures spatial IoU overlap across variants.
+          </div>
+          <div class="stage-item">
+            <strong>6. Conservative Safety Gate</strong>
+            <code>ReliabilityMonitor.java</code> forces <code>UNCERTAIN_HUMAN_REVIEW</code> if any check fails.
+          </div>
+          <div class="stage-item">
+            <strong>7. Multilingual Output</strong>
+            <code>MultilingualService.java</code> turns structured results into calm, human-readable text &amp; speech.
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 style="margin:0 0 8px; font-size:15px;">Important Safety Notice</h3>
+        <p style="margin:0; font-size:13.5px; color:#475569;">
+          Dr.Screening is an educational and research prototype built to study trustworthy AI design. It is <strong>not</strong> a medical device, does not replace an ophthalmologist, and never provides a medical diagnosis.
+        </p>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>

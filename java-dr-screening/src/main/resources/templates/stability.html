@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stability &amp; Heatmap Lab — Dr.Screening (Java)</title>
+  <link rel="stylesheet" th:href="@{/css/drscreening.css}" />
+</head>
+<body>
+<div class="app-shell">
+  <div th:replace="~{fragments :: sidebar(${activePage}, ${techModules}, null)}"></div>
+
+  <div class="main-area">
+    <div th:replace="~{fragments :: topbar('Stability &amp; Grad-CAM Lab', 'Compare how predictions and attention heatmaps react to small image changes')}"></div>
+
+    <main class="content">
+      <section class="card">
+        <div class="sample-grid">
+          <a th:each="s : ${samples}"
+             th:href="@{/stability(caseId=${s.id()})}"
+             class="sample-card"
+             th:classappend="${result.caseId() == s.id()} ? ' active' : ''">
+            <div class="sample-title" th:text="${s.code() + ' · ' + s.shortTitle()}">Sample</div>
+            <div class="sample-sub" th:text="${s.subtitle()}">Subtitle</div>
+          </a>
+        </div>
+
+        <div class="status-banner" style="margin-top:16px; margin-bottom:0;"
+             th:classappend="${result.reliability().isUncertain()} ? ' status-uncertain' : ' status-clear'">
+          <div class="status-badge" th:text="${result.reliability().status()}">STATUS</div>
+          <div style="font-size:15px; font-weight:700;" th:text="${result.caseTitle()}">Case Title</div>
+          <div style="font-size:13px; margin-top:4px;"
+               th:text="${'Base Raw Score: ' + result.rawModelScore() + '%  |  Stability: ' + result.stabilityLevel() + ' (±' + result.maxScoreDelta() + '%)  |  XAI Overlap (IoU): ' + result.iouScore() + '% (' + result.explanationConsistencyLevel() + ')'}">
+          </div>
+        </div>
+      </section>
+
+      <div class="perturb-grid">
+        <article class="perturb-card">
+          <img th:src="${result.baseHeatmapDataUrl()}" alt="Original scan heatmap" />
+          <div class="perturb-meta">
+            <div class="perturb-title">Original Image</div>
+            <div class="perturb-sub">Baseline input with Grad-CAM-style overlay</div>
+            <div style="font-size:13px; font-weight:700;" th:text="${result.rawModelScore() + '% · ' + result.predictedClass()}"></div>
+            <span class="tag-ok" style="margin-top:6px;">Reference</span>
+          </div>
+        </article>
+
+        <article class="perturb-card" th:each="p : ${result.perturbations()}">
+          <img th:src="${p.heatmapDataUrl()}" th:alt="${p.label()}" />
+          <div class="perturb-meta">
+            <div class="perturb-title" th:text="${p.label()}">Perturbation</div>
+            <div class="perturb-sub" th:text="${p.description()}">Description</div>
+            <div style="font-size:13px; font-weight:700;"
+                 th:text="${p.rawScore() + '% (Δ ' + (p.deltaFromBase() >= 0 ? '+' : '') + p.deltaFromBase() + '%)'}">
+            </div>
+            <span th:class="${p.classFlipped() or p.deltaFromBase() >= 16 or p.deltaFromBase() <= -16} ? 'tag-warn' : 'tag-ok'"
+                  style="margin-top:6px;"
+                  th:text="${p.classFlipped()} ? 'Class Flipped!' : 'Class Held'">
+            </span>
+          </div>
+        </article>
+      </div>
+
+      <section class="card" style="margin-top:18px;">
+        <h3 style="margin:0 0 8px; font-size:15px;">Why this matters</h3>
+        <p style="margin:0; font-size:13.5px; color:#475569;">
+          A standard AI model can output a high confidence score (like <strong>87%</strong> on Sample DR-03) even when a retinal photo is hazy, shadowed, or distorted.
+          Dr.Screening runs three controlled Java <code>BufferedImage</code> perturbations (brightness +14%, contrast +18%, center crop 90%) and measures whether the score and heatmap stay steady.
+          When either shifts too far, the <code>ReliabilityMonitor</code> safely refuses to guess and outputs <strong>UNCERTAIN_HUMAN_REVIEW</strong>.
+        </p>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>

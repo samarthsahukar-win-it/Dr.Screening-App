@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<aside th:fragment="sidebar(activePage, techModules, selectedTechId)" class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">Dr</div>
+    <div>
+      <div class="brand-name">Dr.Screening</div>
+      <div class="brand-tag">Java 21 · Spring Boot</div>
+    </div>
+  </div>
+
+  <div class="nav-section-label">Application</div>
+  <a th:href="@{/}" class="nav-link" th:classappend="${activePage == 'screen'} ? ' active' : ''">
+    <span>Eye Screening</span>
+  </a>
+  <a th:href="@{/stability}" class="nav-link" th:classappend="${activePage == 'stability'} ? ' active' : ''">
+    <span>Stability &amp; Heatmap Lab</span>
+  </a>
+  <a th:href="@{/website}" class="nav-link" th:classappend="${activePage == 'website'} ? ' active' : ''">
+    <span>Project Website</span>
+  </a>
+
+  <div class="nav-section-label" style="margin-top: 10px;">Java Tech Stack</div>
+  <a th:href="@{/techstack}" class="nav-link" th:classappend="${activePage == 'techstack'} ? ' active' : ''">
+    <span>All Source Files</span>
+  </a>
+  <div style="margin-top: 4px;">
+    <a th:each="m : ${techModules}"
+       th:href="@{/techstack(id=${m.id()})}"
+       th:text="${m.name()}"
+       class="nav-sub-link"
+       th:classappend="${selectedTechId != null and selectedTechId == m.id()} ? ' active' : ''">
+    </a>
+  </div>
+
+  <div class="sidebar-footer">
+    Built with Java 21, Spring Boot 3, Thymeleaf, JavaFX 21 &amp; ONNX Runtime.
+  </div>
+</aside>
+
+<header th:fragment="topbar(title, subtitle)" class="topbar">
+  <div>
+    <h1 class="topbar-title" th:text="${title}">Dr.Screening</h1>
+    <p class="topbar-sub" th:text="${subtitle}">Educational prototype</p>
+  </div>
+  <div class="topbar-badge">Educational Prototype · AI is not a doctor</div>
+</header>
+
+</body>
+</html>

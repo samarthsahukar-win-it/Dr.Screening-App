@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dr.Screening — Diabetic Retinopathy Screening (Java)</title>
+  <link rel="stylesheet" th:href="@{/css/drscreening.css}" />
+</head>
+<body>
+<div class="app-shell">
+  <div th:replace="~{fragments :: sidebar(${activePage}, ${techModules}, null)}"></div>
+
+  <div class="main-area">
+    <div th:replace="~{fragments :: topbar('Simple Eye Screening', '3-step uncertainty-aware screening powered by Java 21 &amp; Spring Boot')}"></div>
+
+    <main class="content">
+      <!-- STEP 1 -->
+      <section class="card">
+        <h2 class="step-heading">
+          <span class="step-num">1</span>
+          Choose a sample eye photo or upload your own
+        </h2>
+
+        <div class="sample-grid">
+          <a th:each="s : ${samples}"
+             th:href="@{/(caseId=${s.id()}, lang=${selectedLang})}"
+             class="sample-card"
+             th:classappend="${result.caseId() == s.id()} ? ' active' : ''">
+            <div class="sample-title" th:text="${s.shortTitle()}">Sample</div>
+            <div class="sample-sub" th:text="${s.subtitle()}">Description</div>
+          </a>
+        </div>
+
+        <div class="upload-bar">
+          <form th:action="@{/screen/upload}" method="post" enctype="multipart/form-data" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <input type="hidden" name="lang" th:value="${selectedLang}" />
+            <input type="file" name="file" accept="image/png,image/jpeg,image/webp" required />
+            <button type="submit" class="btn btn-primary">Check My Photo</button>
+          </form>
+
+          <form th:if="${liveConfigured and result.caseId() != 'upload'}" th:action="@{/screen/live}" method="post">
+            <input type="hidden" name="caseId" th:value="${result.caseId()}" />
+            <input type="hidden" name="lang" th:value="${selectedLang}" />
+            <button type="submit" class="btn">Run Live AI / ONNX Check</button>
+          </form>
+        </div>
+
+        <div th:if="${errorMessage != null}" class="error-box" th:text="${errorMessage}">Error</div>
+      </section>
+
+      <!-- STEPS 2 & 3 -->
+      <div class="two-col">
+        <!-- STEP 2 -->
+        <section class="card" style="margin-top:0;">
+          <h2 class="step-heading">
+            <span class="step-num">2</span>
+            Eye photo &amp; where AI looked
+          </h2>
+
+          <div class="fundus-frame">
+            <img id="fundusImg"
+                 th:src="${result.baseHeatmapDataUrl()}"
+                 th:attr="data-base=${result.baseImageDataUrl()}, data-heat=${result.baseHeatmapDataUrl()}"
+                 alt="Retinal fundus photo" />
+          </div>
+
+          <div class="btn-row">
+            <button type="button" id="btnToggleHeat" class="btn btn-primary" onclick="toggleHeatmap()">
+              Hide AI Focus Colors
+            </button>
+            <a th:href="@{/stability(caseId=${result.caseId()})}" class="btn">
+              See Reliability Tests
+            </a>
+          </div>
+
+          <p class="muted-note" th:text="${localized.xaiCaption()}">
+            Highlighted spots show where the AI looked.
+          </p>
+        </section>
+
+        <!-- STEP 3 -->
+        <section class="card" style="margin-top:0;">
+          <h2 class="step-heading">
+            <span class="step-num">3</span>
+            Read or listen in your language
+          </h2>
+
+          <div class="lang-row">
+            <a th:each="l : ${languages}"
+               th:href="@{/(caseId=${result.caseId()}, lang=${l.code()})}"
+               th:text="${l.nativeName()}"
+               class="lang-btn"
+               th:classappend="${selectedLang == l.code()} ? ' active' : ''">
+            </a>
+          </div>
+
+          <div class="status-banner"
+               th:classappend="${result.reliability().isUncertain()} ? ' status-uncertain' : (${result.reliability().summaryCode() == 'SCREENING_POSSIBLE_SIGNS'} ? ' status-signs' : ' status-clear')">
+            <div class="status-badge" th:text="${localized.outcomeBadge()}">Outcome</div>
+            <h3 class="result-headline" th:text="${localized.headline()}">Headline</h3>
+            <p class="result-body" style="margin-bottom:0;" th:text="${localized.bodyMessage()}">Body</p>
+          </div>
+
+          <div class="next-step-box">
+            <div class="next-step-title" th:text="${localized.nextStepHeading()}">What to do next</div>
+            <div style="font-size:14px; font-weight:600; color:#0f172a;" th:text="${localized.nextStepAction()}">Action</div>
+          </div>
+
+          <div class="check-pills">
+            <div class="check-box">
+              <div class="check-label" th:text="${localized.qualityLabel()}">Photo clarity</div>
+              <div class="check-value" th:text="${localized.qualityValue()}">Clear</div>
+            </div>
+            <div class="check-box">
+              <div class="check-label" th:text="${localized.stabilityLabel()}">Result consistency</div>
+              <div class="check-value" th:text="${localized.stabilityValue()}">Consistent</div>
+            </div>
+            <div class="check-box">
+              <div class="check-label" th:text="${localized.consistencyLabel()}">AI focus match</div>
+              <div class="check-value" th:text="${localized.consistencyValue()}">Consistent</div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button"
+                    id="listenBtn"
+                    class="btn btn-primary"
+                    th:attr="data-script=${localized.voiceScript()}, data-lang-name=${localized.englishName()}, data-lang-code=${localized.languageCode()}"
+                    onclick="playNaturalVoice(this)">
+              <span th:text="${localized.listenLabel()}">Listen to Result</span>
+            </button>
+            <button type="button" class="btn" onclick="stopVoice()">Stop Audio</button>
+          </div>
+          <p id="audioStatus" class="muted-note" th:text="${ttsConfigured} ? 'Uses natural spoken voice via Java /api/tts.' : 'Set GEMINI_API_KEY for natural Indian-language voice (browser speech used as fallback).'"></p>
+          <p class="muted-note" style="margin-top:4px;" th:text="${localized.safetyNotice()}"></p>
+
+          <!-- Collapsible technical details -->
+          <details class="tech-drawer">
+            <summary>Show Technical Details (For Teacher / Reviewer)</summary>
+            <table class="metric-table">
+              <tr><th>Inference Mode</th><td th:text="${result.inferenceSource()}">Java</td></tr>
+              <tr><th>Predicted Class</th><td th:text="${result.predictedClass()}">-</td></tr>
+              <tr><th>Raw Model Score</th><td th:text="${result.rawModelScore() + '%'}">-</td></tr>
+              <tr><th>Reliability Gate</th><td th:text="${result.reliability().status()}">-</td></tr>
+              <tr><th>Sharpness (Laplacian)</th><td th:text="${result.imageQuality().sharpnessScore()}">-</td></tr>
+              <tr><th>Brightness / Contrast</th><td th:text="${result.imageQuality().brightnessMean() + ' / ' + result.imageQuality().contrastStd() + ' σ'}">-</td></tr>
+              <tr><th>Coverage / Glare</th><td th:text="${(result.imageQuality().fundusCoverageRatio() * 100) + '% / ' + (result.imageQuality().glareRatio() * 100) + '%'}">-</td></tr>
+              <tr><th>Max Perturbation Shift</th><td th:text="${'±' + result.maxScoreDelta() + '%' + (result.classFlipped() ? ' (Class Flipped)' : '')}">-</td></tr>
+              <tr><th>Grad-CAM IoU Overlap</th><td th:text="${result.iouScore() + '% (' + result.explanationConsistencyLevel() + ')'}">-</td></tr>
+            </table>
+            <div th:if="${!result.reliability().failureReasons().isEmpty()}" style="margin-top:10px;">
+              <strong style="font-size:12.5px; color:#92400e;">Safety Gate Reasons:</strong>
+              <ul style="margin:6px 0 0; padding-left:18px; font-size:12.5px; color:#78350f;">
+                <li th:each="reason : ${result.reliability().failureReasons()}" th:text="${reason}"></li>
+              </ul>
+            </div>
+          </details>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  let heatVisible = true;
+  let currentAudio = null;
+
+  function toggleHeatmap() {
+    const img = document.getElementById('fundusImg');
+    const btn = document.getElementById('btnToggleHeat');
+    heatVisible = !heatVisible;
+    img.src = heatVisible ? img.getAttribute('data-heat') : img.getAttribute('data-base');
+    btn.textContent = heatVisible ? 'Hide AI Focus Colors' : 'Show AI Focus Colors';
+  }
+
+  function stopVoice() {
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio = null;
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    document.getElementById('audioStatus').textContent = 'Audio stopped.';
+  }
+
+  async function playNaturalVoice(btn) {
+    stopVoice();
+    const text = btn.getAttribute('data-script');
+    const langName = btn.getAttribute('data-lang-name');
+    const langCode = btn.getAttribute('data-lang-code');
+    const status = document.getElementById('audioStatus');
+    status.textContent = 'Generating voice...';
+
+    try {
+      const resp = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: text, languageName: langName })
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.audioBase64) {
+          currentAudio = new Audio('data:' + (data.mimeType || 'audio/wav') + ';base64,' + data.audioBase64);
+          currentAudio.onended = () => { status.textContent = 'Finished reading.'; };
+          await currentAudio.play();
+          status.textContent = 'Playing natural ' + langName + ' voice...';
+          return;
+        }
+      }
+    } catch (err) {
+      // Fallback below
+    }
+
+    if ('speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance(text);
+      const localeMap = { en: 'en-IN', hi: 'hi-IN', kn: 'kn-IN', mr: 'mr-IN', ta: 'ta-IN', bn: 'bn-IN' };
+      u.lang = localeMap[langCode] || 'en-IN';
+      u.rate = 0.92;
+      u.onend = () => { status.textContent = 'Finished reading.'; };
+      window.speechSynthesis.speak(u);
+      status.textContent = 'Playing browser fallback voice (set GEMINI_API_KEY for natural speech).';
+    } else {
+      status.textContent = 'Voice playback unavailable in this browser.';
+    }
+  }
+</script>
+</body>
+</html>

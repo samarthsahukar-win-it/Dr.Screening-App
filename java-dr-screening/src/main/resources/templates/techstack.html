@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Java Tech Stack — Dr.Screening</title>
+  <link rel="stylesheet" th:href="@{/css/drscreening.css}" />
+</head>
+<body>
+<div class="app-shell">
+  <div th:replace="~{fragments :: sidebar(${activePage}, ${techModules}, ${selectedModule.id()})}"></div>
+
+  <div class="main-area">
+    <div th:replace="~{fragments :: topbar('Java Tech Stack Explorer', 'Click any module below to inspect the real Java 21 source file running this project')}"></div>
+
+    <main class="content">
+      <div class="module-layout">
+        <div class="module-list">
+          <a th:each="m : ${techModules}"
+             th:href="@{/techstack(id=${m.id()})}"
+             class="module-btn"
+             th:classappend="${selectedModule.id() == m.id()} ? ' active' : ''">
+            <span th:text="${m.name()}">Module</span>
+            <span class="module-layer" th:text="${m.layer() + ' · ' + m.technology()}">Layer</span>
+          </a>
+        </div>
+
+        <section class="card" style="margin-top:0;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+            <div>
+              <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; color:#0f766e;"
+                   th:text="${selectedModule.layer() + ' · ' + selectedModule.technology()}">Layer</div>
+              <h2 style="margin:4px 0 6px; font-size:20px;" th:text="${selectedModule.name()}">File</h2>
+              <p style="margin:0; font-size:13.5px; color:#475569;" th:text="${selectedModule.summary()}">Summary</p>
+              <p style="margin:6px 0 0; font-size:12.5px; color:#64748b;">
+                <strong>Why we chose it:</strong>
+                <span th:text="${selectedModule.whyUsed()}">Reason</span>
+              </p>
+            </div>
+            <button type="button" class="btn" onclick="copySource(this)">Copy Code</button>
+          </div>
+
+          <pre id="javaSource" class="code-viewer"><code th:text="${sourceCode}"></code></pre>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  async function copySource(btn) {
+    const code = document.getElementById('javaSource').innerText;
+    try {
+      await navigator.clipboard.writeText(code);
+      const old = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = old; }, 1400);
+    } catch (e) {
+      btn.textContent = 'Select & Copy';
+    }
+  }
+</script>
+</body>
+</html>
