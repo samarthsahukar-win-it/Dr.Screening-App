@@ -1,0 +1,6 @@
+{
+  "name": "Dr.Screening",
+  "description": "Uncertainty-Aware, Explainable and Multilingual AI for Diabetic Retinopathy Screening in Rural India — Java + AI Educational Research Prototype",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
